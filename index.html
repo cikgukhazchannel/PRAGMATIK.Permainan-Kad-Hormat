@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Siapa Saya? Updated</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Permainan Kad Panggilan Hormat (Responsif)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .card-container {
+            perspective: 1500px;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+            transform-style: preserve-3d;
+        }
+        .card-container.is-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden; /* Safari */
+            backface-visibility: hidden;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            border: 2px solid rgba(255,255,255,0.2);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+            justify-content: space-between; /* Memberi ruang antara soalan dan jawapan */
+        }
+        .correct-answer {
+            animation: flash-green 0.8s ease;
+            background: #22c55e;
+        }
+        @keyframes flash-green {
+            50% { background: #4ade80; transform: scale(1.05); }
+        }
+        .wrong-answer {
+            animation: shake-red 0.8s ease;
+            background: #ef4444;
+        }
+        @keyframes shake-red {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 min-h-screen text-white flex flex-col p-4">
+
+    <!-- Audio Elements -->
+    <audio id="correctSound" src="https://actions.google.com/sounds/v1/positive/success.ogg" preload="auto"></audio>
+    <audio id="wrongSound" src="https://actions.google.com/sounds/v1/negative/failure.ogg" preload="auto"></audio>
+    <audio id="drawCardSound" src="https://actions.google.com/sounds/v1/ui/card_fly_in.ogg" preload="auto"></audio>
+
+    <div id="gameContainer" class="container mx-auto max-w-4xl w-full flex-grow flex flex-col justify-center text-center">
+        
+        <!-- Level Selection Screen -->
+        <div id="levelSelection">
+            <h1 class="text-4xl md:text-5xl font-bold mb-2">🎭 Permainan Kad Hormat 🎭</h1>
+            <p class="text-xl text-purple-300 mb-8">Pilih aras cabaran untuk bermula.</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <button onclick="startGame('rendah')" class="bg-green-600 hover:bg-green-700 font-bold py-4 px-8 rounded-full text-xl shadow-lg transform hover:scale-105 transition-all duration-200">ARAS RENDAH</button>
+                <button onclick="startGame('sederhana')" class="bg-yellow-500 hover:bg-yellow-600 font-bold py-4 px-8 rounded-full text-xl shadow-lg transform hover:scale-105 transition-all duration-200">ARAS SEDERHANA</button>
+                <button onclick="startGame('tinggi')" class="bg-red-600 hover:bg-red-700 font-bold py-4 px-8 rounded-full text-xl shadow-lg transform hover:scale-105 transition-all duration-200">ARAS TINGGI</button>
+            </div>
+        </div>
+
+        <!-- Main Game Screen (Hidden by default) -->
+        <div id="mainGame" class="hidden h-full flex flex-col">
+            <!-- Game Stats -->
+            <div class="flex justify-between items-center bg-black/20 backdrop-blur-sm rounded-lg p-3 mb-4 md:mb-6 max-w-md mx-auto w-full">
+                <div>
+                    <div class="text-xs sm:text-sm text-purple-300">SKOR</div>
+                    <div class="text-xl sm:text-2xl font-bold" id="score">0</div>
+                </div>
+                <button id="drawCardBtn" onclick="drawCard()" class="bg-purple-600 hover:bg-purple-700 font-bold py-3 px-6 rounded-full text-base sm:text-lg shadow-lg transform hover:scale-105 transition-all">🎲 Cabut Kad</button>
+                <div>
+                    <div class="text-xs sm:text-sm text-purple-300">KAD TINGGAL</div>
+                    <div class="text-xl sm:text-2xl font-bold" id="cardsLeft">15</div>
+                </div>
+            </div>
+
+            <!-- Card Area -->
+            <div class="flex-grow flex justify-center items-center py-4">
+                <div id="card-container" class="w-full max-w-[280px] sm:max-w-[320px] h-auto aspect-[9/16] card-container">
+                    <div id="card-inner" class="card-inner">
+                        <!-- Card Front -->
+                        <div class="card-front bg-gradient-to-br from-purple-700 to-indigo-800">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-purple-300 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v11.494m-5.247-8.247l10.494 4.99m-10.494 0l10.494-4.99m-5.247 8.247V6.253" />
+                            </svg>
+                            <h2 class="text-3xl font-bold mt-4">Kad Soalan</h2>
+                            <p class="text-purple-200">Sedia untuk mencabut</p>
+                        </div>
+                        <!-- Card Back -->
+                        <div class="card-back bg-gradient-to-br from-gray-800 to-gray-900">
+                            <div> <!-- Bekas untuk soalan -->
+                                <p class="text-sm text-purple-300 mb-2">SOALAN:</p>
+                                <h2 class="text-lg md:text-xl font-semibold" id="positionName"></h2>
+                            </div>
+                            <div id="answerOptions" class="w-full space-y-2 sm:space-y-3">
+                                <!-- Buttons will be generated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+             
+             <!-- Game Over Screen -->
+            <div id="gameOverScreen" class="hidden absolute inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-10">
+                <div class="text-center p-8 bg-gray-800 rounded-xl shadow-2xl">
+                    <h2 class="text-4xl font-bold mb-4">🎉 Permainan Tamat! 🎉</h2>
+                    <p class="text-xl mb-2">Skor Akhir Anda:</p>
+                    <p class="text-5xl font-bold mb-6" id="finalScore">0</p>
+                    <button onclick="restartGame()" class="bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 font-bold py-3 px-8 rounded-full text-lg shadow-lg transform hover:scale-105 transition-all">Main Semula</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cardsData = [
+            // ARAS RENDAH
+            { position: "Guru Besar / Pengetua", title: "Tuan / Puan", level: "rendah" },
+            { position: "Ahli Dewan Undangan Negeri (ADUN)", title: "Yang Berhormat", level: "rendah" },
+            { position: "Senator Dewan Negara", title: "Yang Berhormat", level: "rendah" },
+            { position: "Individu bergelar Datuk", title: "Datuk / Dato'", level: "rendah" },
+            { position: "Hakim Mahkamah", title: "Yang Arif", level: "rendah" },
+            { position: "Profesor di universiti", title: "Profesor", level: "rendah" },
+            { position: "Doktor perubatan", title: "Doktor", level: "rendah" },
+            { position: "Perdana Menteri Malaysia", title: "Yang Amat Berhormat", level: "rendah" },
+            { position: "Mufti", title: "Sahibus Samahah", level: "rendah" },
+            { position: "Individu bergelar Tan Sri", title: "Tan Sri", level: "rendah" },
+            { position: "Raja atau Sultan sesebuah negeri", title: "Duli Yang Maha Mulia", level: "rendah" },
+            { position: "Speaker Dewan Rakyat", title: "Yang di-Pertua", level: "rendah" },
+            { position: "Ketua Polis Negara", title: "Tan Sri", level: "rendah" },
+            { position: "Imam di masjid", title: "Tuan Imam / Tok Imam", level: "rendah" },
+            { position: "Peguam", title: "Tuan / Puan", level: "rendah" },
+            // ARAS SEDERHANA
+            { position: "Pengerusi majlis mempersilakan individu yang mengetuai negeri Selangor untuk memberi ucapan. Beliau ialah...", title: "Yang Amat Berhormat", level: "sederhana" },
+            { position: "Dalam satu acara rasmi, anda ingin menyapa seorang ahli akademik yang telah mencapai pangkat tertinggi dalam bidangnya. Panggilan yang sesuai ialah...", title: "Yang Berbahagia Profesor", level: "sederhana" },
+            { position: "Seorang wakil rakyat sedang berbahas di Parlimen. Speaker akan merujuk beliau sebagai...", title: "Yang Berhormat", level: "sederhana" },
+            { position: "Semasa perbicaraan, peguam memulakan hujah dengan merujuk kepada individu yang mengadili kes sebagai...", title: "Yang Arif", level: "sederhana" },
+            { position: "Surat rasmi yang ditujukan kepada Ketua Hakim Negara perlu dimulakan dengan rujukan hormat...", title: "Yang Amat Arif", level: "sederhana" },
+            { position: "Pengacara majlis mengumumkan ketibaan tetamu kehormat dari Brunei yang memegang jawatan Duta Besar. Beliau perlu dirujuk sebagai...", title: "Tuan Yang Terutama", level: "sederhana" },
+            { position: "Dalam mesyuarat PIBG, seorang ibu bapa ingin bertanya soalan kepada pemimpin sekolah. Beliau memulakan dengan, 'Maafkan saya,...'", title: "Tuan Guru Besar / Puan Pengetua", level: "sederhana" },
+            { position: "Ketua Pengarah Kesihatan yang menerima darjah kebesaran 'Tan Sri' akan dipanggil sebagai...", title: "Yang Berbahagia Tan Sri", level: "sederhana" },
+            { position: "Seseorang yang mengeluarkan fatwa rasmi bagi sesebuah negeri dikenali dengan panggilan hormat...", title: "Sahibus Samahah", level: "sederhana" },
+            { position: "Isteri kepada individu yang bergelar 'Tun' secara automatik akan menerima panggilan hormat...", title: "Toh Puan", level: "sederhana" },
+            { position: "Di istana, pengacara majlis mengumumkan keberangkatan tiba pemerintah tertinggi negeri. Rujukan yang digunakan ialah...", title: "Duli Yang Maha Mulia", level: "sederhana" },
+            { position: "Seorang jeneral tentera yang telah dikurniakan darjah Panglima Setia Mahkota akan membawa gelaran...", title: "Tan Sri", level: "sederhana" },
+            { position: "Ali bertemu dengan wakil rakyat dari kawasannya di sebuah pasar raya. Sapaan hormat yang paling sesuai digunakan ialah...", title: "Yang Berhormat", level: "sederhana" },
+            { position: "Seorang kerabat diraja yang juga merupakan seorang Menteri Kabinet perlu dirujuk secara rasmi sebagai...", title: "Yang Berhormat Mulia", level: "sederhana" },
+            { position: "Dalam satu majlis konvokesyen, Naib Canselor universiti yang bergelar 'Datuk' dirujuk sebagai...", title: "Yang Berbahagia Datuk", level: "sederhana" },
+            // ARAS TINGGI
+            { position: "Apakah perbezaan utama antara penggunaan 'Yang Amat Berhormat' (YAB) dengan 'Yang Berhormat' (YB)?", title: "YAB untuk Ketua Kerajaan, YB untuk ahli legislatif", level: "tinggi" },
+            { position: "Jika seorang wanita menerima gelaran 'Datuk Paduka', manakala suaminya tiada gelaran, bagaimanakah suaminya dirujuk?", title: "Tiada gelaran khas / Encik", level: "tinggi" },
+            { position: "Seorang individu mempunyai nama: YBM Tengku Zafrul Tengku Abdul Aziz. Apakah yang diwakili oleh singkatan 'YBM'?", title: "Yang Berhormat Menteri", level: "tinggi" },
+            { position: "Dalam senarai tetamu, terdapat Perdana Menteri dan Sultan negeri. Mengikut susunan keutamaan, siapakah yang perlu disebut dahulu?", title: "Sultan negeri", level: "tinggi" },
+            { position: "Antara gelaran berikut, yang manakah merupakan gelaran warisan (keturunan) dan BUKAN gelaran kurniaan?", title: "Tengku", level: "tinggi" },
+            { position: "Isteri kepada seorang 'Tan Sri' juga merupakan seorang profesor. Apakah panggilan hormat yang paling lengkap dan tepat untuknya?", title: "Yang Berbahagia Puan Sri Profesor", level: "tinggi" },
+            { position: "Seorang Hakim Besar Sarawak & Sabah mempunyai rujukan kehormat yang sedikit berbeza daripada Hakim Mahkamah Tinggi. Apakah rujukan tersebut?", title: "Yang Amat Arif", level: "tinggi" },
+            { position: "Gelaran 'Tun' adalah anugerah tertinggi negara. Isteri penerima gelaran ini dipanggil 'Toh Puan'. Apakah panggilan untuk isteri kepada seorang 'Tun' wanita?", title: "Tiada gelaran khas / Suaminya", level: "tinggi" },
+            { position: "Mengapakah seorang Duta Besar Malaysia di luar negara dirujuk sebagai 'Tuan Yang Terutama'?", title: "Kerana beliau wakil peribadi KDYMM Agong", level: "tinggi" },
+            { position: "Seseorang yang berketurunan 'Syed' berkahwin dengan wanita biasa. Apakah gelaran yang akan digunakan pada pangkal nama anak lelaki mereka?", title: "Syed", level: "tinggi" },
+            { position: "Seorang Menteri Besar menerima kurniaan darjah 'Datuk Seri'. Dalam urusan rasmi, panggilan manakah yang lebih utama digunakan?", title: "Yang Amat Berhormat", level: "tinggi" },
+            { position: "Panggilan 'Sahibus Samahah' untuk Mufti membawa maksud 'Yang Amat Berbahagia'. Mengapakah panggilan ini khas untuk Mufti dan bukan 'YAB'?", title: "Kerana ia merujuk kedudukan dalam hierarki agama", level: "tinggi" },
+            { position: "Seseorang bergelar 'Pehin Sri' dari Brunei menghadiri majlis di Malaysia. Bagaimanakah beliau wajar disapa?", title: "Menggunakan gelaran penuh 'Pehin Sri'", level: "tinggi" },
+            { position: "Seorang Jeneral (B) dianugerahkan gelaran 'Datuk'. Bagaimanakah cara yang betul menulis namanya pada kad jemputan?", title: "Jeneral (B) Datuk...", level: "tinggi" },
+            { position: "Jika Yang di-Pertuan Agong mangkat, penggantinya akan dipilih oleh sebuah badan khas. Apakah nama badan tersebut?", title: "Majlis Raja-Raja", level: "tinggi" }
+        ];
+
+        let score = 0, currentQuestionIndex = 0, deck = [];
+
+        const levelSelectionDiv = document.getElementById('levelSelection');
+        const mainGameDiv = document.getElementById('mainGame');
+        const gameOverScreenDiv = document.getElementById('gameOverScreen');
+        const cardContainer = document.getElementById('card-container');
+        const drawCardBtn = document.getElementById('drawCardBtn');
+        const cardsLeftEl = document.getElementById('cardsLeft');
+        const scoreEl = document.getElementById('score');
+        const positionNameEl = document.getElementById('positionName');
+        const answerOptionsEl = document.getElementById('answerOptions');
+
+        const playSound = (id) => document.getElementById(id).play();
+
+        function startGame(level) {
+            score = 0;
+            currentQuestionIndex = 0;
+            deck = cardsData.filter(card => card.level === level).sort(() => Math.random() - 0.5);
+            
+            scoreEl.textContent = score;
+            cardsLeftEl.textContent = deck.length;
+            drawCardBtn.disabled = false;
+            
+            levelSelectionDiv.classList.add('hidden');
+            mainGameDiv.classList.remove('hidden');
+            gameOverScreenDiv.classList.add('hidden');
+            cardContainer.classList.remove('is-flipped');
+        }
+
+        function drawCard() {
+            if (currentQuestionIndex >= deck.length) {
+                showGameOver();
+                return;
+            }
+            
+            playSound('drawCardSound');
+            drawCardBtn.disabled = true;
+
+            const currentCard = deck[currentQuestionIndex];
+            positionNameEl.textContent = currentCard.position;
+            
+            const options = generateOptions(currentCard);
+            answerOptionsEl.innerHTML = '';
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                // Saiz fon butang responsif
+                button.className = "w-full bg-black/20 hover:bg-purple-500/50 backdrop-blur-sm font-semibold py-2 px-3 rounded-lg text-xs sm:text-sm transition-all";
+                button.onclick = () => handleAnswer(option, currentCard.title, button);
+                answerOptionsEl.appendChild(button);
+            });
+            
+            cardContainer.classList.add('is-flipped');
+            cardsLeftEl.textContent = deck.length - (currentQuestionIndex + 1);
+        }
+
+        function generateOptions(correctCard) {
+            const options = [correctCard.title];
+            const potentialDistractors = [...new Set(cardsData.filter(c => c.level === correctCard.level).map(c => c.title))];
+            while (options.length < 4 && potentialDistractors.length > options.length) {
+                const randomTitle = potentialDistractors[Math.floor(Math.random() * potentialDistractors.length)];
+                if (!options.includes(randomTitle)) { options.push(randomTitle); }
+            }
+            const allTitles = [...new Set(cardsData.map(c => c.title))];
+            while (options.length < 4) {
+                 const randomTitle = allTitles[Math.floor(Math.random() * allTitles.length)];
+                if (!options.includes(randomTitle)) { options.push(randomTitle); }
+            }
+            return options.sort(() => Math.random() - 0.5);
+        }
+
+        function handleAnswer(selectedAnswer, correctAnswer, button) {
+            answerOptionsEl.querySelectorAll('button').forEach(btn => btn.disabled = true);
+
+            if (selectedAnswer === correctAnswer) {
+                playSound('correctSound');
+                score += 10;
+                scoreEl.textContent = score;
+                button.classList.add('correct-answer');
+            } else {
+                playSound('wrongSound');
+                button.classList.add('wrong-answer');
+                answerOptionsEl.querySelectorAll('button').forEach(btn => {
+                    if (btn.textContent === correctAnswer) {
+                        btn.classList.add('correct-answer');
+                    }
+                });
+            }
+
+            currentQuestionIndex++;
+            setTimeout(() => {
+                cardContainer.classList.remove('is-flipped');
+                if (currentQuestionIndex < deck.length) {
+                    drawCardBtn.disabled = false;
+                } else {
+                    setTimeout(showGameOver, 600); // Tunggu animasi flip selesai sebelum tunjuk skor
+                }
+            }, 2500);
+        }
+        
+        function showGameOver() {
+            document.getElementById('finalScore').textContent = score;
+            gameOverScreenDiv.classList.remove('hidden');
+        }
+
+        function restartGame() {
+            gameOverScreenDiv.classList.add('hidden');
+            mainGameDiv.classList.add('hidden');
+            levelSelectionDiv.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
